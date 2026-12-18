@@ -3,169 +3,171 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>랜덤 번호 추첨기 | 스마트 번호 추첨 사이트</title>
+  <title>모두의 게시판 | 자유롭게 글을 쓰고 나누는 공간</title>
   <link rel="stylesheet" href="style.css" />
   <script src="main.js" defer></script>
 </head>
 <body>
-  <canvas id="confettiCanvas"></canvas>
-
-  <div class="container">
-    <header>
+  <header class="topbar">
+    <div class="container topbar-inner">
       <div class="brand">
-        <div class="logo">🎲</div>
+        <div class="brand-icon">✍️</div>
         <div>
-          <h1>랜덤 번호 추첨기</h1>
-          <p class="subtitle">경품 추첨 · 순서 정하기 · 로또 6/45까지 한 번에</p>
+          <h1>모두의 게시판</h1>
+          <p class="brand-sub">누구나 글을 올리고 이야기를 나누는 커뮤니티</p>
         </div>
       </div>
 
-      <div class="header-tools">
-        <button id="soundBtn" class="chip-btn" type="button" aria-pressed="true">🔊 효과음</button>
-        <button id="fastBtn" class="chip-btn" type="button" aria-pressed="false">⚡ 즉시 추첨</button>
-        <button id="sortBtn" class="chip-btn" type="button" aria-pressed="false">🔢 오름차순 정렬</button>
+      <div class="topbar-actions">
         <div class="theme-switch" role="group" aria-label="화면 테마 선택">
-          <button id="lightModeBtn" class="theme-opt active" type="button" data-theme-choice="light" aria-pressed="true">☀️ 화이트</button>
-          <button id="darkModeBtn" class="theme-opt" type="button" data-theme-choice="dark" aria-pressed="false">🌙 다크</button>
+          <button id="lightModeBtn" class="theme-opt active" type="button" aria-pressed="true">☀️ 화이트</button>
+          <button id="darkModeBtn" class="theme-opt" type="button" aria-pressed="false">🌙 다크</button>
+        </div>
+        <button id="openWriteBtn" class="btn btn-primary" type="button">＋ 새 글 쓰기</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Filter & Search Bar -->
+    <section class="toolbar card" aria-label="게시글 검색 및 필터">
+      <div class="toolbar-top">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input id="searchInput" type="search" placeholder="제목, 내용, 작성자로 검색..." aria-label="게시글 검색" />
+        </div>
+
+        <div class="sort-wrap">
+          <label for="sortSelect" class="sr-only">정렬 기준</label>
+          <select id="sortSelect" aria-label="정렬 기준">
+            <option value="latest">최신순</option>
+            <option value="likes">좋아요순</option>
+            <option value="comments">댓글순</option>
+            <option value="views">조회순</option>
+          </select>
         </div>
       </div>
-    </header>
 
-    <div class="layout">
-      <!-- Left: Settings -->
-      <aside class="card">
-        <div class="card-header">
-          <h2 class="card-title">추첨 설정</h2>
+      <div class="toolbar-bottom">
+        <div id="categoryTabs" class="category-tabs" role="tablist" aria-label="카테고리 필터">
+          <button type="button" class="cat-tab active" data-category="전체">전체</button>
+          <button type="button" class="cat-tab" data-category="자유">자유</button>
+          <button type="button" class="cat-tab" data-category="정보공유">정보공유</button>
+          <button type="button" class="cat-tab" data-category="질문">질문</button>
+          <button type="button" class="cat-tab" data-category="후기">후기</button>
         </div>
 
-        <div class="preset-grid" id="presetGrid">
-          <button type="button" class="preset-btn active" data-preset="custom">🎯 1 ~ 100 (1개)</button>
-          <button type="button" class="preset-btn" data-preset="class">🏫 1 ~ 30 (5개)</button>
-          <button type="button" class="preset-btn" data-preset="lotto">🎱 로또 6/45</button>
-          <button type="button" class="preset-btn" data-preset="shuffle">🔀 1 ~ 10 순서섞기</button>
+        <div class="toolbar-meta">
+          <span id="postCountText" class="post-count">총 0개의 글</span>
+          <button id="resetDemoBtn" class="text-btn" type="button" title="초기 예시 글로 되돌리기">예시 글 초기화</button>
         </div>
+      </div>
+    </section>
 
-        <div class="form-group">
-          <label for="minInput">번호 범위 (시작 ~ 끝)</label>
-          <div class="range-row">
-            <input id="minInput" type="number" value="1" />
-            <span class="range-tilde">~</span>
-            <input id="maxInput" type="number" value="100" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="countInput">추첨 개수</label>
-          <input id="countInput" type="number" min="1" max="500" value="1" />
-        </div>
-
-        <div class="form-group">
-          <label for="excludeInput">제외할 번호 (선택)</label>
-          <input id="excludeInput" type="text" placeholder="예: 4, 13, 27" />
-          <div class="hint">쉼표(,) 또는 띄어쓰기로 구분해 입력하세요.</div>
-        </div>
-
-        <div class="toggles">
-          <label class="switch-row">
-            <span>중복 번호 허용</span>
-            <input id="allowDupChk" type="checkbox" />
-          </label>
-          <label class="switch-row">
-            <span>이미 뽑힌 번호 자동 제외</span>
-            <input id="excludeHistoryChk" type="checkbox" />
-          </label>
-          <label class="switch-row">
-            <span>보너스 번호 1개 추가</span>
-            <input id="bonusChk" type="checkbox" />
-          </label>
-        </div>
-
-        <div id="errorBox" class="error-box" role="alert"></div>
-      </aside>
-
-      <!-- Right: Stage -->
-      <main class="card stage-card">
-        <div class="status-bar">
-          <span id="statusPill" class="status-pill">✨ 추첨 준비 완료</span>
-          <span id="poolInfo" class="pool-info">추첨 가능 번호: 100개</span>
-        </div>
-
-        <div class="stage-area" aria-live="polite">
-          <div id="rollingBox" class="rolling-box">
-            <div id="rollingNumber" class="rolling-number c-blue">?</div>
-            <span class="rolling-label">번호를 고르는 중...</span>
-          </div>
-
-          <div id="placeholderMsg" class="placeholder-msg">
-            왼쪽에서 범위를 정하고 <strong>번호 추첨하기</strong> 버튼을 눌러보세요!
-            <span class="shortcut-hint">팁: <kbd>Space</kbd> 키를 눌러도 바로 추첨됩니다.</span>
-          </div>
-
-          <div id="ballsWrap" class="balls-wrap" hidden></div>
-        </div>
-
-        <div class="action-row">
-          <button id="drawBtn" class="btn btn-primary" type="button">🎲 번호 추첨하기</button>
-          <button id="copyBtn" class="btn btn-secondary" type="button" disabled>📋 결과 복사</button>
-          <button id="resetStageBtn" class="btn btn-secondary" type="button">↺ 화면 비우기</button>
-        </div>
-      </main>
+    <!-- Notice -->
+    <div class="info-banner">
+      <span>💡 작성한 글과 댓글은 현재 브라우저(<code>localStorage</code>)에 저장됩니다.</span>
     </div>
 
-    <!-- Bottom: History -->
-    <section class="card history-card">
-      <div class="card-header">
-        <h2 class="card-title">추첨 기록</h2>
-        <div class="history-actions">
-          <button id="copyHistoryBtn" class="text-btn" type="button">전체 복사</button>
-          <button id="resetUsedBtn" class="text-btn" type="button">자동 제외 목록 비우기</button>
-          <button id="clearHistoryBtn" class="text-btn danger" type="button">전체 삭제</button>
-        </div>
-      </div>
-      <div id="statsBar" class="stats-bar"></div>
-      <div id="historyList" class="history-list"></div>
-    </section>
+    <!-- Post Feed -->
+    <section id="postFeed" class="post-feed" aria-live="polite"></section>
+  </main>
 
-    <!-- Contact / Partnership Inquiry -->
-    <section class="card contact-card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">제휴 문의</h2>
-          <p class="contact-sub">협업, 광고 또는 서비스 제휴 관련 문의를 남겨주세요.</p>
-        </div>
+  <!-- Write / Edit Modal -->
+  <div id="writeModal" class="modal-backdrop" hidden>
+    <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="writeModalTitle">
+      <div class="modal-header">
+        <h2 id="writeModalTitle" class="modal-title">새 글 작성하기</h2>
+        <button id="closeWriteBtn" class="icon-btn" type="button" aria-label="닫기">✕</button>
       </div>
 
-      <form id="contactForm" class="contact-form" action="https://formspree.io/f/xkjbrrno" method="POST">
-        <input type="text" name="_gotcha" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
-
-        <div class="contact-grid">
+      <form id="postForm" class="post-form" novalidate>
+        <div class="form-row">
           <div class="form-group">
-            <label for="contactName">이름 / 담당자명 *</label>
-            <input id="contactName" name="name" type="text" placeholder="홍길동" required />
+            <label for="authorInput">작성자 닉네임 *</label>
+            <input id="authorInput" type="text" maxlength="20" placeholder="예: 홍길동" required />
           </div>
 
           <div class="form-group">
-            <label for="contactCompany">회사 / 소속 (선택)</label>
-            <input id="contactCompany" name="company" type="text" placeholder="회사 또는 단체명" />
+            <label for="categoryInput">카테고리 *</label>
+            <select id="categoryInput">
+              <option value="자유">자유</option>
+              <option value="정보공유">정보공유</option>
+              <option value="질문">질문</option>
+              <option value="후기">후기</option>
+            </select>
           </div>
         </div>
 
         <div class="form-group">
-          <label for="contactEmail">회신받을 이메일 *</label>
-          <input id="contactEmail" name="email" type="email" placeholder="name@example.com" required />
+          <label for="titleInput">제목 *</label>
+          <input id="titleInput" type="text" maxlength="80" placeholder="제목을 입력해 주세요" required />
         </div>
 
         <div class="form-group">
-          <label for="contactMessage">문의 내용 *</label>
-          <textarea id="contactMessage" name="message" rows="4" placeholder="제휴 제안 또는 문의하실 내용을 간단히 작성해 주세요." required></textarea>
+          <label for="contentInput">본문 *</label>
+          <textarea id="contentInput" rows="7" maxlength="3000" placeholder="나누고 싶은 이야기를 자유롭게 적어보세요." required></textarea>
         </div>
 
-        <div class="contact-footer">
-          <button id="contactSubmitBtn" class="btn btn-primary contact-submit" type="submit">📩 제휴 문의 보내기</button>
-          <div id="contactStatus" class="contact-status" role="status" aria-live="polite"></div>
+        <div id="formError" class="form-error" role="alert"></div>
+
+        <div class="modal-footer">
+          <button id="cancelWriteBtn" class="btn btn-secondary" type="button">취소</button>
+          <button id="submitPostBtn" class="btn btn-primary" type="submit">글 올리기</button>
         </div>
       </form>
-    </section>
+    </div>
+  </div>
+
+  <!-- Post Detail Modal -->
+  <div id="detailModal" class="modal-backdrop" hidden>
+    <div class="modal modal-lg card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="modal-header">
+        <div class="detail-badges">
+          <span id="detailCategory" class="badge">자유</span>
+          <span id="detailTime" class="detail-time"></span>
+        </div>
+        <button id="closeDetailBtn" class="icon-btn" type="button" aria-label="닫기">✕</button>
+      </div>
+
+      <article class="detail-article">
+        <h2 id="detailTitle" class="detail-title"></h2>
+
+        <div class="detail-author-bar">
+          <div class="author-info">
+            <span id="detailAvatar" class="avatar"></span>
+            <span id="detailAuthor" class="author-name"></span>
+          </div>
+          <div class="detail-stats">
+            <span id="detailViews">👁️ 0</span>
+          </div>
+        </div>
+
+        <div id="detailBody" class="detail-body"></div>
+
+        <div class="detail-actions">
+          <button id="detailLikeBtn" class="btn btn-like" type="button" aria-pressed="false">
+            🤍 좋아요 <span id="detailLikeCount">0</span>
+          </button>
+          <div class="detail-manage">
+            <button id="editPostBtn" class="btn btn-secondary btn-sm" type="button">✏️ 수정</button>
+            <button id="deletePostBtn" class="btn btn-danger btn-sm" type="button">🗑️ 삭제</button>
+          </div>
+        </div>
+      </article>
+
+      <section class="comments-section">
+        <h3 class="comments-heading">댓글 <span id="commentCountBadge">0</span></h3>
+
+        <form id="commentForm" class="comment-form" novalidate>
+          <input id="commentAuthorInput" class="comment-author" type="text" maxlength="20" placeholder="닉네임" required />
+          <input id="commentTextInput" class="comment-input" type="text" maxlength="300" placeholder="따뜻한 댓글을 남겨보세요..." required />
+          <button class="btn btn-primary btn-sm" type="submit">등록</button>
+        </form>
+
+        <div id="commentList" class="comment-list"></div>
+      </section>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

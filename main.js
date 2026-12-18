@@ -1,58 +1,148 @@
 (() => {
-  const STORAGE_KEY = "number_picker_history_v1";
-  const THEME_KEY = "number_picker_theme_v1";
+  const POSTS_KEY = "community_board_posts_v1";
+  const THEME_KEY = "community_board_theme_v1";
+  const AUTHOR_KEY = "community_board_author_v1";
+
+  function createSeedPosts() {
+    const now = Date.now();
+    return [
+      {
+        id: "seed-1",
+        author: "민수",
+        category: "정보공유",
+        title: "HTML · CSS · JS만으로 커뮤니티 게시판 만들기 복습 팁!",
+        content:
+          "지난 시간에 만든 사이트처럼 이번에는 글을 쓰고 읽을 수 있는 게시판을 연습해 보고 있어요.\n\n1. index.html에는 시맨틱 태그와 모달 구조 잡기\n2. style.css에는 CSS 변수로 라이트/다크 모드 깔끔하게 분리하기\n3. main.js에는 textContent를 사용해 안전하게 렌더링하기\n\n다들 오늘 실습 화이팅입니다!",
+        createdAt: now - 1000 * 60 * 42,
+        views: 28,
+        likes: 9,
+        likedByMe: false,
+        comments: [
+          {
+            id: "c-101",
+            author: "지은",
+            text: "정리 진짜 깔끔하네요! CSS 변수 쓰는 거 저도 복습해야겠어요.",
+            createdAt: now - 1000 * 60 * 25,
+          },
+          {
+            id: "c-102",
+            author: "현우",
+            text: "검색이랑 좋아요 기능까지 같이 테스트해 보니 재밌어요 👍",
+            createdAt: now - 1000 * 60 * 12,
+          },
+        ],
+      },
+      {
+        id: "seed-2",
+        author: "서연",
+        category: "질문",
+        title: "다른 컴퓨터에서도 내가 쓴 글을 보려면 어떻게 해야 하나요?",
+        content:
+          "지금은 브라우저의 localStorage에 저장되는 구조인데, 실제로 친구 컴퓨터에서도 제가 올린 글을 보게 하려면 백엔드 서버나 DB가 필요한가요?\n\n입문자가 붙이기 쉬운 무료 DB 서비스 추천해 주실 분 계신가요?",
+        createdAt: now - 1000 * 60 * 135,
+        views: 41,
+        likes: 6,
+        likedByMe: false,
+        comments: [
+          {
+            id: "c-201",
+            author: "개발새발",
+            text: "맞아요! Supabase나 Firebase Firestore를 연결하면 별도 백엔드 서버 없이도 바로 실시간 공유가 가능합니다.",
+            createdAt: now - 1000 * 60 * 95,
+          },
+        ],
+      },
+      {
+        id: "seed-3",
+        author: "태양",
+        category: "후기",
+        title: "GitHub Pages로 정적 웹사이트 배포해 본 후기",
+        content:
+          "index.html, style.css, main.js 세 파일을 GitHub 저장소에 push하고 Settings -> Pages에서 main 브랜치를 선택했더니 몇 분 만에 바로 인터넷 주소가 생겼어요.\n\n직접 만든 사이트가 주소로 열리니까 뿌듯합니다!",
+        createdAt: now - 1000 * 60 * 60 * 5,
+        views: 64,
+        likes: 14,
+        likedByMe: true,
+        comments: [],
+      },
+      {
+        id: "seed-4",
+        author: "하늘",
+        category: "자유",
+        title: "다크 모드 켜고 글 읽어보니까 눈이 훨씬 편하네요 🌙",
+        content:
+          "밤에 코딩할 때는 역시 다크 모드가 최고인 것 같아요. 여러분은 화이트 모드와 다크 모드 중에 어떤 걸 더 자주 쓰시나요?",
+        createdAt: now - 1000 * 60 * 60 * 19,
+        views: 53,
+        likes: 11,
+        likedByMe: false,
+        comments: [
+          {
+            id: "c-401",
+            author: "유진",
+            text: "낮엔 화이트, 밤엔 다크 모드로 바꿔가며 씁니다!",
+            createdAt: now - 1000 * 60 * 60 * 14,
+          },
+        ],
+      },
+    ];
+  }
 
   const state = {
-    soundOn: true,
-    fastMode: false,
-    sortAsc: false,
-    isLottoPreset: false,
-    isDrawing: false,
-    lastResult: null, // { numbers: number[], bonus: number|null, min: number, max: number }
-    usedSessionNumbers: new Set(),
-    history: loadHistory(),
-    timers: [],
-    rollInterval: null,
+    posts: loadPosts(),
+    category: "전체",
+    search: "",
+    sort: "latest",
+    editingPostId: null,
+    activeDetailId: null,
   };
 
-  // DOM elements
-  const minInput = document.getElementById("minInput");
-  const maxInput = document.getElementById("maxInput");
-  const countInput = document.getElementById("countInput");
-  const excludeInput = document.getElementById("excludeInput");
-  const allowDupChk = document.getElementById("allowDupChk");
-  const excludeHistoryChk = document.getElementById("excludeHistoryChk");
-  const bonusChk = document.getElementById("bonusChk");
-  const errorBox = document.getElementById("errorBox");
-
-  const presetGrid = document.getElementById("presetGrid");
-  const soundBtn = document.getElementById("soundBtn");
-  const fastBtn = document.getElementById("fastBtn");
-  const sortBtn = document.getElementById("sortBtn");
+  // DOM Elements
   const lightModeBtn = document.getElementById("lightModeBtn");
   const darkModeBtn = document.getElementById("darkModeBtn");
+  const openWriteBtn = document.getElementById("openWriteBtn");
+  const searchInput = document.getElementById("searchInput");
+  const sortSelect = document.getElementById("sortSelect");
+  const categoryTabs = document.getElementById("categoryTabs");
+  const postCountText = document.getElementById("postCountText");
+  const resetDemoBtn = document.getElementById("resetDemoBtn");
+  const postFeed = document.getElementById("postFeed");
 
-  const statusPill = document.getElementById("statusPill");
-  const poolInfo = document.getElementById("poolInfo");
-  const rollingBox = document.getElementById("rollingBox");
-  const rollingNumber = document.getElementById("rollingNumber");
-  const placeholderMsg = document.getElementById("placeholderMsg");
-  const ballsWrap = document.getElementById("ballsWrap");
+  // Write Modal
+  const writeModal = document.getElementById("writeModal");
+  const writeModalTitle = document.getElementById("writeModalTitle");
+  const closeWriteBtn = document.getElementById("closeWriteBtn");
+  const cancelWriteBtn = document.getElementById("cancelWriteBtn");
+  const postForm = document.getElementById("postForm");
+  const authorInput = document.getElementById("authorInput");
+  const categoryInput = document.getElementById("categoryInput");
+  const titleInput = document.getElementById("titleInput");
+  const contentInput = document.getElementById("contentInput");
+  const formError = document.getElementById("formError");
+  const submitPostBtn = document.getElementById("submitPostBtn");
 
-  const drawBtn = document.getElementById("drawBtn");
-  const copyBtn = document.getElementById("copyBtn");
-  const resetStageBtn = document.getElementById("resetStageBtn");
-  const statsBar = document.getElementById("statsBar");
-  const historyList = document.getElementById("historyList");
-  const copyHistoryBtn = document.getElementById("copyHistoryBtn");
-  const resetUsedBtn = document.getElementById("resetUsedBtn");
-  const clearHistoryBtn = document.getElementById("clearHistoryBtn");
-  const contactForm = document.getElementById("contactForm");
-  const contactSubmitBtn = document.getElementById("contactSubmitBtn");
-  const contactStatus = document.getElementById("contactStatus");
+  // Detail Modal
+  const detailModal = document.getElementById("detailModal");
+  const closeDetailBtn = document.getElementById("closeDetailBtn");
+  const detailCategory = document.getElementById("detailCategory");
+  const detailTime = document.getElementById("detailTime");
+  const detailTitle = document.getElementById("detailTitle");
+  const detailAvatar = document.getElementById("detailAvatar");
+  const detailAuthor = document.getElementById("detailAuthor");
+  const detailViews = document.getElementById("detailViews");
+  const detailBody = document.getElementById("detailBody");
+  const detailLikeBtn = document.getElementById("detailLikeBtn");
+  const editPostBtn = document.getElementById("editPostBtn");
+  const deletePostBtn = document.getElementById("deletePostBtn");
+  const commentCountBadge = document.getElementById("commentCountBadge");
+  const commentForm = document.getElementById("commentForm");
+  const commentAuthorInput = document.getElementById("commentAuthorInput");
+  const commentTextInput = document.getElementById("commentTextInput");
+  const commentList = document.getElementById("commentList");
+
   const toastEl = document.getElementById("toast");
 
-  // --- Theme (White / Dark Mode) ---
+  // --- Theme ---
   function applyTheme(theme, persist = true) {
     const isDark = theme === "dark";
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
@@ -64,15 +154,15 @@
       try {
         localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
       } catch {
-        // ignore storage errors
+        // ignore storage failure
       }
     }
   }
 
   try {
-    const savedTheme = localStorage.getItem(THEME_KEY);
-    if (savedTheme === "dark" || savedTheme === "light") {
-      applyTheme(savedTheme, false);
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") {
+      applyTheme(saved, false);
     } else {
       const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
       applyTheme(prefersDark ? "dark" : "light", false);
@@ -81,22 +171,47 @@
     applyTheme("light", false);
   }
 
-  // --- Unbiased Crypto Random ---
-  function randomInt(maxExclusive) {
-    if (window.crypto && window.crypto.getRandomValues) {
-      const buf = new Uint32Array(1);
-      const limit = Math.floor(0xffffffff / maxExclusive) * maxExclusive;
-      let r;
-      do {
-        window.crypto.getRandomValues(buf);
-        r = buf[0];
-      } while (r >= limit);
-      return r % maxExclusive;
+  // --- Storage ---
+  function loadPosts() {
+    try {
+      const raw = localStorage.getItem(POSTS_KEY);
+      if (!raw) {
+        const seeded = createSeedPosts();
+        localStorage.setItem(POSTS_KEY, JSON.stringify(seeded));
+        return seeded;
+      }
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : createSeedPosts();
+    } catch {
+      return createSeedPosts();
     }
-    return Math.floor(Math.random() * maxExclusive);
   }
 
-  // --- Toast ---
+  function savePosts() {
+    try {
+      localStorage.setItem(POSTS_KEY, JSON.stringify(state.posts));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  function loadSavedAuthor() {
+    try {
+      return localStorage.getItem(AUTHOR_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function saveAuthor(name) {
+    try {
+      localStorage.setItem(AUTHOR_KEY, name);
+    } catch {
+      // ignore
+    }
+  }
+
+  // --- Helpers ---
   let toastTimer = null;
   function showToast(msg) {
     toastEl.textContent = msg;
@@ -105,586 +220,347 @@
     toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
   }
 
-  // --- Web Audio API Sound Effects ---
-  let audioCtx = null;
-  function getAudio() {
-    if (!state.soundOn) return null;
-    try {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
-      }
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-      return audioCtx;
-    } catch {
-      return null;
-    }
-  }
-
-  function playTick(pitch = 520) {
-    const ac = getAudio();
-    if (!ac) return;
-    try {
-      const now = ac.currentTime;
-      const osc = ac.createOscillator();
-      const gain = ac.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(pitch, now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc.connect(gain);
-      gain.connect(ac.destination);
-      osc.start(now);
-      osc.stop(now + 0.13);
-    } catch {
-      // ignore audio failures
-    }
-  }
-
-  function playWinChime() {
-    const ac = getAudio();
-    if (!ac) return;
-    try {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-        const now = ac.currentTime + i * 0.065;
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.1, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.connect(gain);
-        gain.connect(ac.destination);
-        osc.start(now);
-        osc.stop(now + 0.32);
-      });
-    } catch {
-      // ignore
-    }
-  }
-
-  // --- Confetti Canvas ---
-  const confettiCanvas = document.getElementById("confettiCanvas");
-  const cCtx = confettiCanvas.getContext("2d");
-  let particles = [];
-  let confettiRunning = false;
-
-  function launchConfetti() {
-    confettiCanvas.width = window.innerWidth;
-    confettiCanvas.height = window.innerHeight;
-    const colors = ["#2563eb", "#f59e0b", "#10b981", "#e11d48", "#8b5cf6", "#38bdf8"];
-    particles = Array.from({ length: 70 }, () => ({
-      x: window.innerWidth * (0.25 + Math.random() * 0.5),
-      y: window.innerHeight * 0.42,
-      vx: (Math.random() - 0.5) * 11,
-      vy: -Math.random() * 10 - 3,
-      size: 6 + Math.random() * 6,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.25,
-      life: 1,
-    }));
-    if (!confettiRunning) {
-      confettiRunning = true;
-      requestAnimationFrame(stepConfetti);
-    }
-  }
-
-  function stepConfetti() {
-    cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-    particles = particles.filter((p) => p.life > 0.02);
-    for (const p of particles) {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.34;
-      p.vx *= 0.99;
-      p.rot += p.vRot;
-      p.life -= 0.014;
-      cCtx.save();
-      cCtx.globalAlpha = Math.max(0, p.life);
-      cCtx.translate(p.x, p.y);
-      cCtx.rotate(p.rot);
-      cCtx.fillStyle = p.color;
-      cCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
-      cCtx.restore();
-    }
-    if (particles.length > 0) {
-      requestAnimationFrame(stepConfetti);
-    } else {
-      confettiRunning = false;
-      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-    }
-  }
-
-  // --- Ball Color & Rendering ---
-  function getBallColorClass(num, min, max) {
-    if (state.isLottoPreset || (min === 1 && max === 45)) {
-      if (num <= 10) return "c-yellow";
-      if (num <= 20) return "c-blue";
-      if (num <= 30) return "c-red";
-      if (num <= 40) return "c-gray";
-      return "c-green";
-    }
-    const palette = ["c-blue", "c-purple", "c-green", "c-yellow", "c-red"];
-    return palette[Math.abs(num) % palette.length];
-  }
-
-  function createBall(num, min, max, { small = false, isBonus = false } = {}) {
-    const el = document.createElement("span");
-    el.className = `ball ${getBallColorClass(num, min, max)}${small ? " sm" : ""}${isBonus ? " bonus" : ""}`;
-    el.textContent = num;
-    return el;
-  }
-
-  function createBonusElement(bonus, min, max) {
-    const wrap = document.createElement("div");
-    wrap.className = "bonus-wrap";
-    wrap.appendChild(createBall(bonus, min, max, { isBonus: true }));
-    const tag = document.createElement("span");
-    tag.className = "bonus-tag";
-    tag.textContent = "보너스";
-    wrap.appendChild(tag);
-    return wrap;
-  }
-
-  // --- Config Validation ---
-  function parseExclusions() {
-    const raw = excludeInput.value.trim();
-    const set = new Set();
-    if (!raw) return set;
-    raw.split(/[\s,;]+/).forEach((tok) => {
-      if (!tok) return;
-      const n = Number(tok);
-      if (Number.isInteger(n)) set.add(n);
-    });
-    return set;
-  }
-
-  function buildConfig() {
-    const min = Number(minInput.value);
-    const max = Number(maxInput.value);
-    const count = Number(countInput.value);
-    const allowDup = allowDupChk.checked;
-    const excludeUsed = excludeHistoryChk.checked;
-    const includeBonus = bonusChk.checked;
-
-    if (!Number.isInteger(min) || !Number.isInteger(max)) {
-      return { error: "시작 번호와 끝 번호는 정수로 입력해 주세요." };
-    }
-    if (min > max) {
-      return { error: "시작 번호는 끝 번호보다 작거나 같아야 합니다." };
-    }
-    const rangeSize = max - min + 1;
-    if (rangeSize > 10000) {
-      return { error: "한 번에 설정할 수 있는 범위는 최대 10,000개까지입니다." };
-    }
-    if (!Number.isInteger(count) || count < 1 || count > 500) {
-      return { error: "추첨 개수는 1 ~ 500 사이의 정수로 입력해 주세요." };
-    }
-
-    const manualExcluded = parseExclusions();
-    const pool = [];
-    for (let n = min; n <= max; n++) {
-      if (manualExcluded.has(n)) continue;
-      if (excludeUsed && state.usedSessionNumbers.has(n)) continue;
-      pool.push(n);
-    }
-
-    const totalNeeded = allowDup ? 1 : count + (includeBonus ? 1 : 0);
-    if (pool.length === 0) {
-      return { error: "추첨 가능한 번호가 없습니다. 범위나 제외 설정을 확인해 주세요." };
-    }
-    if (!allowDup && pool.length < totalNeeded) {
-      return {
-        error: `중복 없이 ${totalNeeded}개를 뽑으려면 추첨 가능 번호가 부족합니다. (현재 ${pool.length}개 가능)`,
-      };
-    }
-
-    return { min, max, count, allowDup, includeBonus, pool };
-  }
-
-  function refreshPoolPreview() {
-    const cfg = buildConfig();
-    if (cfg.error) {
-      poolInfo.textContent = "설정 확인 필요";
-      errorBox.textContent = cfg.error;
-      errorBox.classList.add("show");
-    } else {
-      errorBox.classList.remove("show");
-      const usedNote =
-        excludeHistoryChk.checked && state.usedSessionNumbers.size > 0
-          ? ` (기추첨 ${state.usedSessionNumbers.size}개 제외 중)`
-          : "";
-      poolInfo.textContent = `추첨 가능 번호: ${cfg.pool.length}개${usedNote}`;
-    }
-  }
-
-  // --- Draw Execution ---
-  function clearPending() {
-    while (state.timers.length) clearTimeout(state.timers.pop());
-    if (state.rollInterval) {
-      clearInterval(state.rollInterval);
-      state.rollInterval = null;
-    }
-  }
-
-  function renderResultBalls(numbers, bonus, min, max) {
-    ballsWrap.innerHTML = "";
-    ballsWrap.hidden = false;
-    const displayNums = state.sortAsc ? numbers.slice().sort((a, b) => a - b) : numbers;
-    displayNums.forEach((n) => ballsWrap.appendChild(createBall(n, min, max)));
-
-    if (bonus !== null) {
-      const plus = document.createElement("span");
-      plus.className = "plus-sep";
-      plus.textContent = "+";
-      ballsWrap.appendChild(plus);
-      ballsWrap.appendChild(createBonusElement(bonus, min, max));
-    }
-  }
-
-  function pickNumbers(cfg) {
-    const pool = cfg.pool.slice();
-    const numbers = [];
-    for (let i = 0; i < cfg.count; i++) {
-      const idx = randomInt(pool.length);
-      numbers.push(pool[idx]);
-      if (!cfg.allowDup) pool.splice(idx, 1);
-    }
-    let bonus = null;
-    if (cfg.includeBonus) {
-      const idx = randomInt(pool.length);
-      bonus = pool[idx];
-    }
-    return { numbers, bonus };
-  }
-
-  function startDraw() {
-    if (state.isDrawing) return;
-    const cfg = buildConfig();
-    if (cfg.error) {
-      errorBox.textContent = cfg.error;
-      errorBox.classList.add("show");
-      return;
-    }
-
-    clearPending();
-    state.isDrawing = true;
-    drawBtn.disabled = true;
-    copyBtn.disabled = true;
-    placeholderMsg.hidden = true;
-    ballsWrap.innerHTML = "";
-    ballsWrap.hidden = false;
-
-    const { numbers, bonus } = pickNumbers(cfg);
-    state.lastResult = { numbers, bonus, min: cfg.min, max: cfg.max };
-
-    if (state.fastMode || cfg.count > 15) {
-      rollingBox.classList.remove("active");
-      renderResultBalls(numbers, bonus, cfg.min, cfg.max);
-      finishDraw(cfg, numbers, bonus);
-      return;
-    }
-
-    statusPill.textContent = "🎲 추첨 진행 중...";
-    statusPill.classList.add("drawing");
-    rollingBox.classList.add("active");
-
-    state.rollInterval = setInterval(() => {
-      const candidate = cfg.pool[randomInt(cfg.pool.length)];
-      rollingNumber.textContent = candidate;
-      rollingNumber.className = `rolling-number ${getBallColorClass(candidate, cfg.min, cfg.max)}`;
-    }, 55);
-
-    const stepMs = cfg.count === 1 ? 750 : 380;
-    const initialWait = 420;
-
-    numbers.forEach((num, idx) => {
-      const t = setTimeout(() => {
-        ballsWrap.appendChild(createBall(num, cfg.min, cfg.max));
-        playTick(480 + (idx % 6) * 65);
-      }, initialWait + idx * stepMs);
-      state.timers.push(t);
-    });
-
-    const afterMainMs = initialWait + numbers.length * stepMs;
-
-    if (bonus !== null) {
-      const tb = setTimeout(() => {
-        const plus = document.createElement("span");
-        plus.className = "plus-sep";
-        plus.textContent = "+";
-        ballsWrap.appendChild(plus);
-        ballsWrap.appendChild(createBonusElement(bonus, cfg.min, cfg.max));
-        playTick(880);
-      }, afterMainMs + 220);
-      state.timers.push(tb);
-    }
-
-    const endMs = afterMainMs + (bonus !== null ? 520 : 220);
-    const tf = setTimeout(() => {
-      clearInterval(state.rollInterval);
-      state.rollInterval = null;
-      rollingBox.classList.remove("active");
-      if (state.sortAsc) {
-        renderResultBalls(numbers, bonus, cfg.min, cfg.max);
-      }
-      finishDraw(cfg, numbers, bonus);
-    }, endMs);
-    state.timers.push(tf);
-  }
-
-  function finishDraw(cfg, numbers, bonus) {
-    state.isDrawing = false;
-    statusPill.classList.remove("drawing");
-    drawBtn.disabled = false;
-    copyBtn.disabled = false;
-    statusPill.textContent = "🎉 추첨 완료!";
-    playWinChime();
-    launchConfetti();
-
-    numbers.forEach((n) => state.usedSessionNumbers.add(n));
-    if (bonus !== null) state.usedSessionNumbers.add(bonus);
-
-    const displayed = state.sortAsc ? numbers.slice().sort((a, b) => a - b) : numbers;
-    addHistory({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      ts: Date.now(),
-      range: `${cfg.min}~${cfg.max}`,
-      min: cfg.min,
-      max: cfg.max,
-      numbers: displayed,
-      bonus,
-    });
-    refreshPoolPreview();
-  }
-
-  // --- History & Statistics ---
-  function loadHistory() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function saveHistory() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history.slice(0, 40)));
-    } catch {
-      // ignore
-    }
-  }
-
-  function addHistory(entry) {
-    state.history = [entry, ...state.history].slice(0, 40);
-    saveHistory();
-    renderHistory();
-  }
-
-  function formatTime(ts) {
+  function formatRelativeTime(ts) {
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return "방금 전";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}분 전`;
+    const diffHour = Math.floor(diffMin / 60);
+    if (diffHour < 24) return `${diffHour}시간 전`;
+    const diffDay = Math.floor(diffHour / 24);
+    if (diffDay < 7) return `${diffDay}일 전`;
     const d = new Date(ts);
-    const hh = String(d.getHours()).padStart(2, "0");
-    const mm = String(d.getMinutes()).padStart(2, "0");
-    const ss = String(d.getSeconds()).padStart(2, "0");
-    return `${hh}:${mm}:${ss}`;
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}.${mm}.${dd}`;
   }
 
-  function formatEntryText(item) {
-    const main = item.numbers.join(", ");
-    return item.bonus !== null && item.bonus !== undefined
-      ? `${main} + 보너스 ${item.bonus}`
-      : main;
+  function getAvatarLetter(name) {
+    const trimmed = (name || "?").trim();
+    return trimmed ? trimmed.charAt(0).toUpperCase() : "?";
   }
 
-  async function copyToClipboard(text, message) {
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast(message);
-    } catch {
-      showToast("클립보드 복사에 실패했습니다.");
+  function getAvatarColor(name) {
+    const gradients = [
+      "linear-gradient(135deg, #2563eb, #6366f1)",
+      "linear-gradient(135deg, #059669, #10b981)",
+      "linear-gradient(135deg, #d97706, #f59e0b)",
+      "linear-gradient(135deg, #db2777, #e11d48)",
+      "linear-gradient(135deg, #7c3aed, #a855f7)",
+    ];
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
     }
+    return gradients[hash % gradients.length];
   }
 
-  function renderStats() {
-    statsBar.innerHTML = "";
-    if (state.history.length === 0) return;
-
-    const freq = new Map();
-    state.history.forEach((item) => {
-      item.numbers.forEach((n) => freq.set(n, (freq.get(n) || 0) + 1));
+  // --- Filtering & Sorting ---
+  function getVisiblePosts() {
+    const q = state.search.trim().toLowerCase();
+    const filtered = state.posts.filter((post) => {
+      if (state.category !== "전체" && post.category !== state.category) return false;
+      if (!q) return true;
+      return (
+        post.title.toLowerCase().includes(q) ||
+        post.content.toLowerCase().includes(q) ||
+        post.author.toLowerCase().includes(q)
+      );
     });
-    const top = Array.from(freq.entries())
-      .sort((a, b) => b[1] - a[1] || a[0] - b[0])
-      .slice(0, 3);
 
-    const totalChip = document.createElement("div");
-    totalChip.className = "stat-chip";
-    totalChip.innerHTML = `총 추첨: <strong>${state.history.length}회</strong>`;
-    statsBar.appendChild(totalChip);
-
-    if (top.length > 0) {
-      const topChip = document.createElement("div");
-      topChip.className = "stat-chip";
-      const topText = top.map(([num, cnt]) => `${num}번(${cnt}회)`).join(", ");
-      topChip.innerHTML = `최다 출현 TOP 3: <strong>${topText}</strong>`;
-      statsBar.appendChild(topChip);
-    }
+    return filtered.slice().sort((a, b) => {
+      if (state.sort === "likes") return b.likes - a.likes || b.createdAt - a.createdAt;
+      if (state.sort === "comments") return b.comments.length - a.comments.length || b.createdAt - a.createdAt;
+      if (state.sort === "views") return b.views - a.views || b.createdAt - a.createdAt;
+      return b.createdAt - a.createdAt;
+    });
   }
 
-  function renderHistory() {
-    renderStats();
-    historyList.innerHTML = "";
-    if (state.history.length === 0) {
+  // --- Render Feed ---
+  function renderFeed() {
+    const posts = getVisiblePosts();
+    postCountText.textContent = `총 ${posts.length}개의 글`;
+    postFeed.innerHTML = "";
+
+    if (posts.length === 0) {
       const empty = document.createElement("div");
-      empty.className = "empty-history";
-      empty.textContent = "아직 추첨 기록이 없습니다.";
-      historyList.appendChild(empty);
+      empty.className = "empty-state";
+      const h3 = document.createElement("h3");
+      h3.textContent = "표시할 게시글이 없습니다";
+      const p = document.createElement("p");
+      p.textContent = "검색어를 바꾸거나 첫 번째 글을 직접 작성해 보세요!";
+      empty.appendChild(h3);
+      empty.appendChild(p);
+      postFeed.appendChild(empty);
       return;
     }
 
-    state.history.forEach((item, idx) => {
-      const row = document.createElement("div");
-      row.className = "history-item";
+    posts.forEach((post) => {
+      const card = document.createElement("article");
+      card.className = "card post-card";
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `${post.title} 글 자세히 보기`);
+
+      const top = document.createElement("div");
+      top.className = "post-card-top";
+
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.dataset.cat = post.category;
+      badge.textContent = post.category;
+
+      const time = document.createElement("span");
+      time.className = "post-time";
+      time.textContent = formatRelativeTime(post.createdAt);
+
+      top.appendChild(badge);
+      top.appendChild(time);
+
+      const title = document.createElement("h2");
+      title.className = "post-title";
+      title.textContent = post.title;
+
+      const excerpt = document.createElement("p");
+      excerpt.className = "post-excerpt";
+      excerpt.textContent = post.content;
+
+      const footer = document.createElement("div");
+      footer.className = "post-card-footer";
+
+      const authorWrap = document.createElement("div");
+      authorWrap.className = "author-info";
+
+      const avatar = document.createElement("span");
+      avatar.className = "avatar";
+      avatar.style.background = getAvatarColor(post.author);
+      avatar.textContent = getAvatarLetter(post.author);
+
+      const authorName = document.createElement("span");
+      authorName.className = "author-name";
+      authorName.textContent = post.author;
+
+      authorWrap.appendChild(avatar);
+      authorWrap.appendChild(authorName);
+
+      const stats = document.createElement("div");
+      stats.className = "post-stats";
+
+      const viewStat = document.createElement("span");
+      viewStat.textContent = `👁️ ${post.views}`;
+      const likeStat = document.createElement("span");
+      likeStat.textContent = `${post.likedByMe ? "❤️" : "🤍"} ${post.likes}`;
+      const commentStat = document.createElement("span");
+      commentStat.textContent = `💬 ${post.comments.length}`;
+
+      stats.appendChild(viewStat);
+      stats.appendChild(likeStat);
+      stats.appendChild(commentStat);
+
+      footer.appendChild(authorWrap);
+      footer.appendChild(stats);
+
+      card.appendChild(top);
+      card.appendChild(title);
+      card.appendChild(excerpt);
+      card.appendChild(footer);
+
+      const open = () => openDetailModal(post.id);
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      });
+
+      postFeed.appendChild(card);
+    });
+  }
+
+  // --- Write / Edit Modal ---
+  function openWriteModal(editPost = null) {
+    formError.classList.remove("show");
+    formError.textContent = "";
+
+    if (editPost) {
+      state.editingPostId = editPost.id;
+      writeModalTitle.textContent = "글 수정하기";
+      submitPostBtn.textContent = "수정 저장";
+      authorInput.value = editPost.author;
+      categoryInput.value = editPost.category;
+      titleInput.value = editPost.title;
+      contentInput.value = editPost.content;
+    } else {
+      state.editingPostId = null;
+      writeModalTitle.textContent = "새 글 작성하기";
+      submitPostBtn.textContent = "글 올리기";
+      postForm.reset();
+      authorInput.value = loadSavedAuthor();
+      categoryInput.value = state.category !== "전체" ? state.category : "자유";
+    }
+
+    writeModal.hidden = false;
+    (editPost ? titleInput : authorInput.value ? titleInput : authorInput).focus();
+  }
+
+  function closeWriteModal() {
+    writeModal.hidden = true;
+    state.editingPostId = null;
+  }
+
+  function handlePostSubmit(e) {
+    e.preventDefault();
+    const author = authorInput.value.trim();
+    const category = categoryInput.value;
+    const title = titleInput.value.trim();
+    const content = contentInput.value.trim();
+
+    if (!author || !title || !content) {
+      formError.textContent = "닉네임, 제목, 본문을 모두 입력해 주세요.";
+      formError.classList.add("show");
+      return;
+    }
+
+    saveAuthor(author);
+
+    if (state.editingPostId) {
+      const target = state.posts.find((p) => p.id === state.editingPostId);
+      if (target) {
+        target.author = author;
+        target.category = category;
+        target.title = title;
+        target.content = content;
+        savePosts();
+        renderFeed();
+        if (state.activeDetailId === target.id) {
+          renderDetailContent(target);
+        }
+        showToast("게시글을 수정했습니다.");
+      }
+      closeWriteModal();
+      return;
+    }
+
+    const newPost = {
+      id: `post-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      author,
+      category,
+      title,
+      content,
+      createdAt: Date.now(),
+      views: 1,
+      likes: 0,
+      likedByMe: false,
+      comments: [],
+    };
+
+    state.posts.unshift(newPost);
+    savePosts();
+    closeWriteModal();
+    renderFeed();
+    showToast("새 글이 등록되었습니다!");
+  }
+
+  // --- Detail Modal & Comments ---
+  function openDetailModal(postId) {
+    const post = state.posts.find((p) => p.id === postId);
+    if (!post) return;
+
+    post.views += 1;
+    savePosts();
+    renderFeed();
+
+    state.activeDetailId = post.id;
+    renderDetailContent(post);
+    commentAuthorInput.value = loadSavedAuthor();
+    commentTextInput.value = "";
+    detailModal.hidden = false;
+  }
+
+  function closeDetailModal() {
+    detailModal.hidden = true;
+    state.activeDetailId = null;
+  }
+
+  function renderDetailContent(post) {
+    detailCategory.textContent = post.category;
+    detailCategory.dataset.cat = post.category;
+    detailTime.textContent = formatRelativeTime(post.createdAt);
+    detailTitle.textContent = post.title;
+
+    detailAvatar.style.background = getAvatarColor(post.author);
+    detailAvatar.textContent = getAvatarLetter(post.author);
+    detailAuthor.textContent = post.author;
+    detailViews.textContent = `👁️ 조회 ${post.views}`;
+    detailBody.textContent = post.content;
+
+    detailLikeBtn.setAttribute("aria-pressed", String(Boolean(post.likedByMe)));
+    detailLikeBtn.innerHTML = "";
+    const heart = document.createTextNode(`${post.likedByMe ? "❤️" : "🤍"} 좋아요 `);
+    const countSpan = document.createElement("span");
+    countSpan.textContent = String(post.likes);
+    detailLikeBtn.appendChild(heart);
+    detailLikeBtn.appendChild(countSpan);
+
+    renderComments(post);
+  }
+
+  function renderComments(post) {
+    commentCountBadge.textContent = String(post.comments.length);
+    commentList.innerHTML = "";
+
+    if (post.comments.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "comment-empty";
+      empty.textContent = "아직 댓글이 없습니다. 첫 번째 댓글을 남겨보세요!";
+      commentList.appendChild(empty);
+      return;
+    }
+
+    post.comments.forEach((comment) => {
+      const item = document.createElement("div");
+      item.className = "comment-item";
+
+      const top = document.createElement("div");
+      top.className = "comment-top";
 
       const meta = document.createElement("div");
-      meta.className = "history-meta";
-      const round = document.createElement("span");
-      round.className = "history-round";
-      round.textContent = `#${state.history.length - idx}회 추첨`;
-      const sub = document.createElement("span");
-      sub.className = "history-sub";
-      sub.textContent = `${formatTime(item.ts)} · 범위 ${item.range}`;
-      meta.appendChild(round);
-      meta.appendChild(sub);
+      meta.className = "comment-meta";
+      const strong = document.createElement("strong");
+      strong.textContent = comment.author;
+      const time = document.createElement("span");
+      time.textContent = formatRelativeTime(comment.createdAt);
+      meta.appendChild(strong);
+      meta.appendChild(time);
 
-      const balls = document.createElement("div");
-      balls.className = "history-balls";
-      item.numbers.forEach((n) => balls.appendChild(createBall(n, item.min, item.max, { small: true })));
-      if (item.bonus !== null && item.bonus !== undefined) {
-        const plus = document.createElement("span");
-        plus.className = "plus-sep";
-        plus.style.fontSize = "0.9rem";
-        plus.textContent = "+";
-        balls.appendChild(plus);
-        balls.appendChild(createBall(item.bonus, item.min, item.max, { small: true, isBonus: true }));
-      }
-
-      const actions = document.createElement("div");
-      actions.className = "history-item-actions";
-
-      const itemCopyBtn = document.createElement("button");
-      itemCopyBtn.type = "button";
-      itemCopyBtn.className = "text-btn";
-      itemCopyBtn.textContent = "복사";
-      itemCopyBtn.addEventListener("click", () => {
-        copyToClipboard(formatEntryText(item), `#${state.history.length - idx}회 결과를 복사했습니다.`);
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "text-btn";
+      delBtn.textContent = "삭제";
+      delBtn.addEventListener("click", () => {
+        post.comments = post.comments.filter((c) => c.id !== comment.id);
+        savePosts();
+        renderComments(post);
+        renderFeed();
+        showToast("댓글을 삭제했습니다.");
       });
 
-      const itemDelBtn = document.createElement("button");
-      itemDelBtn.type = "button";
-      itemDelBtn.className = "text-btn danger";
-      itemDelBtn.textContent = "삭제";
-      itemDelBtn.addEventListener("click", () => {
-        state.history.splice(idx, 1);
-        saveHistory();
-        renderHistory();
-      });
+      top.appendChild(meta);
+      top.appendChild(delBtn);
 
-      actions.appendChild(itemCopyBtn);
-      actions.appendChild(itemDelBtn);
+      const text = document.createElement("p");
+      text.className = "comment-text";
+      text.textContent = comment.text;
 
-      row.appendChild(meta);
-      row.appendChild(balls);
-      row.appendChild(actions);
-      historyList.appendChild(row);
+      item.appendChild(top);
+      item.appendChild(text);
+      commentList.appendChild(item);
     });
-  }
-
-  // --- Presets ---
-  function applyPreset(name) {
-    if (state.isDrawing) return;
-    presetGrid.querySelectorAll(".preset-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.preset === name);
-    });
-    state.isLottoPreset = name === "lotto";
-
-    if (name === "custom") {
-      minInput.value = 1;
-      maxInput.value = 100;
-      countInput.value = 1;
-      allowDupChk.checked = false;
-      bonusChk.checked = false;
-    } else if (name === "class") {
-      minInput.value = 1;
-      maxInput.value = 30;
-      countInput.value = 5;
-      allowDupChk.checked = false;
-      bonusChk.checked = false;
-    } else if (name === "lotto") {
-      minInput.value = 1;
-      maxInput.value = 45;
-      countInput.value = 6;
-      allowDupChk.checked = false;
-      bonusChk.checked = true;
-      state.sortAsc = true;
-      sortBtn.setAttribute("aria-pressed", "true");
-    } else if (name === "shuffle") {
-      minInput.value = 1;
-      maxInput.value = 10;
-      countInput.value = 10;
-      allowDupChk.checked = false;
-      bonusChk.checked = false;
-      state.sortAsc = false;
-      sortBtn.setAttribute("aria-pressed", "false");
-    }
-    refreshPoolPreview();
   }
 
   // --- Event Listeners ---
-  presetGrid.addEventListener("click", (e) => {
-    const btn = e.target.closest(".preset-btn");
-    if (btn) applyPreset(btn.dataset.preset);
-  });
-
-  [minInput, maxInput, countInput, excludeInput, allowDupChk, excludeHistoryChk, bonusChk].forEach((el) => {
-    el.addEventListener("input", () => {
-      if (el === minInput || el === maxInput || el === countInput) {
-        state.isLottoPreset =
-          Number(minInput.value) === 1 && Number(maxInput.value) === 45 && Number(countInput.value) === 6;
-      }
-      refreshPoolPreview();
-    });
-    el.addEventListener("change", refreshPoolPreview);
-  });
-
-  soundBtn.addEventListener("click", () => {
-    state.soundOn = !state.soundOn;
-    soundBtn.setAttribute("aria-pressed", String(state.soundOn));
-    soundBtn.textContent = state.soundOn ? "🔊 효과음" : "🔇 음소거";
-  });
-
-  fastBtn.addEventListener("click", () => {
-    state.fastMode = !state.fastMode;
-    fastBtn.setAttribute("aria-pressed", String(state.fastMode));
-  });
-
-  sortBtn.addEventListener("click", () => {
-    state.sortAsc = !state.sortAsc;
-    sortBtn.setAttribute("aria-pressed", String(state.sortAsc));
-    if (state.lastResult && !state.isDrawing) {
-      renderResultBalls(
-        state.lastResult.numbers,
-        state.lastResult.bonus,
-        state.lastResult.min,
-        state.lastResult.max
-      );
-    }
-  });
-
   lightModeBtn.addEventListener("click", () => {
     applyTheme("light");
     showToast("화이트 모드로 전환했습니다.");
@@ -695,109 +571,110 @@
     showToast("다크 모드로 전환했습니다.");
   });
 
-  drawBtn.addEventListener("click", startDraw);
+  openWriteBtn.addEventListener("click", () => openWriteModal(null));
+  closeWriteBtn.addEventListener("click", closeWriteModal);
+  cancelWriteBtn.addEventListener("click", closeWriteModal);
+  postForm.addEventListener("submit", handlePostSubmit);
 
-  copyBtn.addEventListener("click", () => {
-    if (!state.lastResult) return;
-    const nums = state.sortAsc
-      ? state.lastResult.numbers.slice().sort((a, b) => a - b)
-      : state.lastResult.numbers;
-    const text =
-      state.lastResult.bonus !== null
-        ? `${nums.join(", ")} + 보너스 ${state.lastResult.bonus}`
-        : nums.join(", ");
-    copyToClipboard(text, "추첨 결과를 복사했습니다!");
+  writeModal.addEventListener("click", (e) => {
+    if (e.target === writeModal) closeWriteModal();
   });
 
-  resetStageBtn.addEventListener("click", () => {
-    clearPending();
-    state.isDrawing = false;
-    state.lastResult = null;
-    statusPill.classList.remove("drawing");
-    drawBtn.disabled = false;
-    copyBtn.disabled = true;
-    rollingBox.classList.remove("active");
-    ballsWrap.innerHTML = "";
-    ballsWrap.hidden = true;
-    placeholderMsg.hidden = false;
-    statusPill.textContent = "✨ 추첨 준비 완료";
+  closeDetailBtn.addEventListener("click", closeDetailModal);
+  detailModal.addEventListener("click", (e) => {
+    if (e.target === detailModal) closeDetailModal();
   });
 
-  copyHistoryBtn.addEventListener("click", () => {
-    if (state.history.length === 0) {
-      showToast("복사할 기록이 없습니다.");
+  detailLikeBtn.addEventListener("click", () => {
+    const post = state.posts.find((p) => p.id === state.activeDetailId);
+    if (!post) return;
+    post.likedByMe = !post.likedByMe;
+    post.likes = Math.max(0, post.likes + (post.likedByMe ? 1 : -1));
+    savePosts();
+    renderDetailContent(post);
+    renderFeed();
+  });
+
+  editPostBtn.addEventListener("click", () => {
+    const post = state.posts.find((p) => p.id === state.activeDetailId);
+    if (!post) return;
+    openWriteModal(post);
+  });
+
+  deletePostBtn.addEventListener("click", () => {
+    const post = state.posts.find((p) => p.id === state.activeDetailId);
+    if (!post) return;
+    if (!window.confirm("이 게시글을 정말 삭제할까요?")) return;
+    state.posts = state.posts.filter((p) => p.id !== post.id);
+    savePosts();
+    closeDetailModal();
+    renderFeed();
+    showToast("게시글을 삭제했습니다.");
+  });
+
+  commentForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const post = state.posts.find((p) => p.id === state.activeDetailId);
+    if (!post) return;
+
+    const author = commentAuthorInput.value.trim();
+    const text = commentTextInput.value.trim();
+    if (!author || !text) {
+      showToast("닉네임과 댓글 내용을 모두 입력해 주세요.");
       return;
     }
-    const text = state.history
-      .map((item, idx) => `[#${state.history.length - idx}회 ${formatTime(item.ts)}] ${formatEntryText(item)}`)
-      .join("\n");
-    copyToClipboard(text, "전체 추첨 기록을 복사했습니다!");
-  });
 
-  resetUsedBtn.addEventListener("click", () => {
-    state.usedSessionNumbers.clear();
-    refreshPoolPreview();
-    showToast("이미 뽑힌 번호 제외 목록을 비웠습니다.");
-  });
-
-  clearHistoryBtn.addEventListener("click", () => {
-    state.history = [];
-    saveHistory();
-    renderHistory();
-    showToast("추첨 기록을 모두 삭제했습니다.");
-  });
-
-  // Keyboard shortcut: Space to draw when not typing in inputs/buttons
-  document.addEventListener("keydown", (e) => {
-    if (e.code !== "Space") return;
-    const tag = document.activeElement ? document.activeElement.tagName : "";
-    if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(tag)) return;
-    e.preventDefault();
-    startDraw();
-  });
-
-  // --- Formspree Partnership Inquiry ---
-  if (contactForm) {
-    contactForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      contactStatus.className = "contact-status";
-      contactStatus.textContent = "";
-      contactSubmitBtn.disabled = true;
-      const originalLabel = contactSubmitBtn.textContent;
-      contactSubmitBtn.textContent = "전송 중...";
-
-      try {
-        const res = await fetch(contactForm.action, {
-          method: "POST",
-          body: new FormData(contactForm),
-          headers: { Accept: "application/json" },
-        });
-        if (res.ok) {
-          contactForm.reset();
-          contactStatus.className = "contact-status success";
-          contactStatus.textContent = "✅ 제휴 문의가 정상적으로 접수되었습니다. 확인 후 회신드리겠습니다.";
-          showToast("제휴 문의가 전송되었습니다!");
-        } else {
-          const data = await res.json().catch(() => null);
-          const detail = data && Array.isArray(data.errors)
-            ? data.errors.map((err) => err.message).join(", ")
-            : "";
-          contactStatus.className = "contact-status error";
-          contactStatus.textContent = detail
-            ? `⚠️ 전송 실패: ${detail}`
-            : "⚠️ 전송에 실패했습니다. 입력 내용을 확인해 주세요.";
-        }
-      } catch {
-        contactStatus.className = "contact-status error";
-        contactStatus.textContent = "⚠️ 네트워크 오류로 전송하지 못했습니다. 잠시 후 다시 시도해 주세요.";
-      } finally {
-        contactSubmitBtn.disabled = false;
-        contactSubmitBtn.textContent = originalLabel;
-      }
+    saveAuthor(author);
+    post.comments.push({
+      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      author,
+      text,
+      createdAt: Date.now(),
     });
-  }
+    savePosts();
+    commentTextInput.value = "";
+    renderComments(post);
+    renderFeed();
+    showToast("댓글이 등록되었습니다!");
+  });
+
+  categoryTabs.addEventListener("click", (e) => {
+    const btn = e.target.closest(".cat-tab");
+    if (!btn) return;
+    state.category = btn.dataset.category;
+    categoryTabs.querySelectorAll(".cat-tab").forEach((el) => {
+      el.classList.toggle("active", el === btn);
+    });
+    renderFeed();
+  });
+
+  searchInput.addEventListener("input", () => {
+    state.search = searchInput.value;
+    renderFeed();
+  });
+
+  sortSelect.addEventListener("change", () => {
+    state.sort = sortSelect.value;
+    renderFeed();
+  });
+
+  resetDemoBtn.addEventListener("click", () => {
+    if (!window.confirm("현재 저장된 글을 초기 예시 글로 되돌릴까요?")) return;
+    state.posts = createSeedPosts();
+    savePosts();
+    renderFeed();
+    showToast("예시 글을 복원했습니다.");
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!writeModal.hidden) {
+      closeWriteModal();
+    } else if (!detailModal.hidden) {
+      closeDetailModal();
+    }
+  });
 
   // Init
-  refreshPoolPreview();
-  renderHistory();
+  renderFeed();
 })();
