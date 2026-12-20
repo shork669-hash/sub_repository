@@ -1,0 +1,4 @@
+# Local secrets for Cloudflare Pages Functions (copy this file to .dev.vars)
+OPENAI_API_KEY=sk-your-openai-api-key
+# Optional: override the default vision-capable model (default: gpt-4o-mini)
+OPENAI_MODEL=gpt-4o-mini
